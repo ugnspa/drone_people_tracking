@@ -72,6 +72,22 @@ Atidarykite [vietinę sąsają](http://127.0.0.1:8000). Pasirinkite vieną termo
 
 Sąsaja pagal nutylėjimą vykdo analizę CPU. Jei įdiegta veikianti CUDA palaikanti PyTorch versija, naudokite `.\start.bat --device cuda:0`. Komanda `.\start.bat --port 8001` pakeičia vietinį prievadą. Serverį sustabdysite terminale paspaudę `Ctrl+C`.
 
+#### Sąsajos etapai
+
+Ekrano nuotraukose naudojamas sintetinis termovizorinis įrašas.
+
+**Pasirinktas failas**
+
+![Įkėlimo kortelėje pasirinktas MP4 failas ir aktyvus mygtukas „Įkelti ir analizuoti“](docs/screenshots/01-file-selected.jpg)
+
+**Vyksta analizė**
+
+![Analizės juosta rodo 20 procentų ir 18 apdorotų kadrų iš 90](docs/screenshots/02-analysis-in-progress.jpg)
+
+**Analizė baigta**
+
+![Rezultato kortelėje matomas anotuotas vaizdo įrašas, žmonių skaičiaus įvertis ir atsisiuntimo nuoroda](docs/screenshots/03-results-ready.jpg)
+
 ### Paleidimas iš „PyCharm“
 
 1. PyCharm pasirinkite 64 bitų Python 3.13 interpretatorių ir sukurkite projekto virtualią aplinką. Joje įdiekite priklausomybes su `python -m pip install -r requirements.txt`.
