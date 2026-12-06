@@ -60,6 +60,20 @@ Numatytasis modelis vaizdui iš viršaus yra **RT-DETR-L**. YOLO12-L ir YOLOv8-s
 
 ## Paleidimas
 
+### Vietinė naršyklės sąsaja
+
+Įdiekite priklausomybes į projekto `.venv` pagal `requirements.txt` ir įdėkite RT-DETR-L bei Re-ID svorius į `models/` pagal aukščiau pateiktą lentelę. Dukart spustelėkite `start.bat` projekto kataloge arba paleiskite jį „PowerShell“ terminale.
+
+```powershell
+.\start.bat
+```
+
+Atidarykite [vietinę sąsają](http://127.0.0.1:8000). Pasirinkite vieną termovizorinį MP4 failą iki 300 MiB ir spauskite **Įkelti ir analizuoti**. Palikite skirtuką atidarytą iki pabaigos. Įkeliant rodomas perduotos failo dalies procentas, o analizuojant – apdorotų kadrų skaičius ir procentas, kai žinomas bendras kadrų skaičius. Baigus rodomas įvertintas žmonių skaičius ir anotuotas MP4, kurį galima peržiūrėti bei atsisiųsti. Kita sėkminga analizė pakeičia ankstesnį rezultatą. Sustabdžius serverį, laikini failai išvalomi.
+
+Sąsaja pagal nutylėjimą vykdo analizę CPU. Jei įdiegta veikianti CUDA palaikanti PyTorch versija, naudokite `.\start.bat --device cuda:0`. Komanda `.\start.bat --port 8001` pakeičia vietinį prievadą. Serverį sustabdysite terminale paspaudę `Ctrl+C`.
+
+### Paleidimas iš „PyCharm“
+
 1. PyCharm pasirinkite 64 bitų Python 3.13 interpretatorių ir sukurkite projekto virtualią aplinką. Joje įdiekite priklausomybes su `python -m pip install -r requirements.txt`.
 2. Sudėkite failus į `models/`, įrašus į `data/videos/`. Dabartinis `INPUT` yra `data/videos/T1-from50.MP4`, prasidedantis ties originalaus `T1.MP4` 00:50. Eksperimentuose kartu naudojami originalūs `T2.MP4` ir `T3.MP4`. Jei turite originalaus T1 anotacijas, apkarpytam įrašui praleiskite pirmų 1 500 kadrų eilutes ir iš likusių kadrų numerių atimkite 1 500.
 3. Vienam bandymui pakeiskite `INPUT`, `OUTPUT` ir `RUN` faile `config.py`. Paleiskite `main.py` per **Run**.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="lt">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Termovizorinių įrašų analizė</title>
+    <link rel="stylesheet" href="/assets/style.css">
+    <script defer src="/assets/app.js"></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-inner">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <span class="brand">Drono vaizdo analizė</span>
+        </div>
+    </header>
+    <main>
+        <div class="intro">
+            <h1>Žmonių skaičiavimas ir sekimas<br class="desktop-break"> vaizdo įrašuose</h1>
+            <p>Įkelkite drono iš viršaus filmuotą medžiagą</p>
+        </div>
+        <div class="workspace">
+            <section class="panel input-panel" aria-labelledby="input-title">
+                <h2 id="input-title">Vaizdo įrašas</h2>
+                <form id="analysis-form">
+                    <label class="picker">
+                        <span class="upload-mark" aria-hidden="true">↑</span>
+                        <span class="picker-title">Pasirinkti failą</span>
+                        <span class="picker-detail">MP4 iki 300 MiB</span>
+                        <input id="video-file" type="file" accept=".mp4,video/mp4"
+                               aria-label="Pasirinkti termovizorinį MP4 failą">
+                    </label>
+                    <p class="filename" id="filename" hidden></p>
+                    <button class="primary" type="submit" id="analyze-button" disabled>
+                        Įkelti ir analizuoti <span aria-hidden="true">↗</span>
+                    </button>
+                </form>
+                <p class="status" id="status" role="status" aria-live="polite">
+                    Vienu metu analizuojamas vienas įrašas.
+                </p>
+                <div class="progress-panel" id="progress-panel" hidden>
+                    <div class="progress-label">
+                        <span id="progress-stage" role="status"></span>
+                        <span id="progress-percent" aria-hidden="true"></span>
+                    </div>
+                    <progress id="processing-progress" max="100" aria-labelledby="progress-stage"
+                              aria-describedby="progress-detail"></progress>
+                    <p id="progress-detail"></p>
+                </div>
+            </section>
+
+            <section class="panel result-panel" id="result" aria-labelledby="result-title" hidden>
+                <div class="result-header">
+                    <h2 id="result-title">Rezultatas</h2>
+                    <a class="download" id="download" download="anotuotas-irasas.mp4">
+                        Atsisiųsti MP4 <span aria-hidden="true">↓</span>
+                    </a>
+                </div>
+                <video id="result-video" controls playsinline preload="metadata"
+                       aria-label="Anotuotas vaizdo įrašas"></video>
+                <div class="result-summary">
+                    <output id="people-count" aria-label="Įvertintas žmonių skaičius"></output>
+                    <div>
+                        <p class="count-label">Įvertintas žmonių skaičius</p>
+                        <p class="result-filename" id="result-filename"></p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</body>
+</html>
