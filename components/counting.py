@@ -9,8 +9,13 @@ class Counter:
         self.buffer = config["track_buffer"]
         self.max_gap = config["identity_max_gap"]
         self.similarity = config["identity_similarity"]
+        # An identity (or a track in track_ids mode) is counted only after it was seen on this many frames.
+        # 1 = count everything (the old behaviour). Short flickers and fragments are dropped from the count;
+        # the IDs drawn on the video and used for IDF1 are not changed.
+        self.min_frames = config.get("min_track_frames", 1) or 1
         self.aliases = {}
         self.gallery = {}
+        self.seen = {}
         self.total = 0
 
     def update(self, tracks, tracker):
@@ -31,6 +36,8 @@ class Counter:
                 self.aliases[key] = key
                 self.total += 1
         ids = [self.aliases[key] for key in track_ids]
+        for identity in set(ids):
+            self.seen[identity] = self.seen.get(identity, 0) + 1
         if self.use_identities:
             for key, identity in zip(track_ids, ids):
                 track = active[key]
@@ -59,10 +66,11 @@ class Counter:
             self.aliases[tracks[row].track_id] = candidates[col][0]
 
     def summary(self):
-        track_count = len(self.aliases)
-        identity_count = self.total if self.use_identities else None
+        track_count = len(self.aliases)  # all track IDs, before the length filter
+        counted = sum(1 for frames in self.seen.values() if frames >= self.min_frames)
+        identity_count = counted if self.use_identities else None
         return {
             "track_id_count": track_count,
             "estimated_identity_count": identity_count,
-            "selected_count": identity_count if self.use_identities else track_count,
+            "selected_count": counted,
         }

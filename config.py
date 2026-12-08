@@ -5,54 +5,57 @@ MODELS = {
     "rtdetr_l": ("rtdetr", ROOT / "models/rtdetr_l_hituav.pt"),
     "yolo12l": ("yolo", ROOT / "models/yolo12l_hituav.pt"),
     "uav_yolov8s": ("yolo", ROOT / "models/uav-yolo8s.pt"),
+    # YOLO12-L fine-tuned 10 epochs on HIT-UAV (person only) + 184 background frames from T1 (best.pt)
+    "yolo12l_bg": ("yolo", ROOT / "models/yolo12l_bg.pt"),
 }
 GMC_METHODS = {"none": "none", "sparse": "sparseOptFlow", "ecc": "ecc"}
 
-INPUT = ROOT / "data/videos/T2.MP4"
-OUTPUT = ROOT / "results/T2_Result.mp4"
+# Single run with main.py: processes INPUT with RUN and writes the result video to OUTPUT
+INPUT = ROOT / "data/videos/T3.MP4"
+OUTPUT = ROOT / "results/T3_Result.mp4"
 
+# Final configuration (see eksperimentu_ataskaita.docx).
+# T2 / T3: IDF1 0.456 / 0.429, counted 49 / 61 (true 40 / 132), ~10 frames/s on RTX 3050 Laptop.
 RUN = {
-    "detector": "rtdetr_l",
+    "detector": "yolo12l_bg",
     "tracker": "botsort",
     "gmc": "sparse",
     "reid": "integrated",
     "counting": "identities",
     "device": "cuda:0",  # set "cpu" for CPU-only PyTorch
-    "imgsz": 640,
+    "imgsz": 640,  # the model was trained at 640; 960/1280 made results much worse
     "inference_conf": 0.01,
-    "confidence": 0.75,
+    "confidence": 0.25,  # retrained model scores lower: 0.25 keeps recall ~0.5 (0.55 drops it to 0.17)
     "nms_iou": 0.70,
     "max_detections": 300,
     "track_high_thresh": 0.25,
     "track_low_thresh": 0.10,
-    "new_track_thresh": 0.25,
+    "new_track_thresh": 0.45,  # a NEW track starts only from a confident detection (fewer flicker tracks)
     "match_thresh": 0.80,
     "track_buffer": 30,
     "fuse_score": True,
     "reid_model": ROOT / "models/yolo26n-reid.onnx",
-    "reid_device": "cpu",
+    "reid_device": "cuda",  # needs onnxruntime-gpu; use "cpu" otherwise
     "proximity_thresh": 0.50,
     "appearance_thresh": 0.80,
-    "identity_similarity": 0.90,
-    "identity_max_gap": 300,
+    "identity_similarity": 0.90,  # lower values merge different people (IDF1 drops)
+    "identity_max_gap": 900,  # 30 s at 30 fps: people returning on the next pass
+    "min_track_frames": 30,  # a person is counted after 1 s of tracking (removes short false tracks)
     "video_codec": "libx264",
 }
 
+# T1 frames were used to train yolo12l_bg, so T1 is not used for evaluation any more.
 EXPERIMENT_VIDEOS = {
-    INPUT: None,
-    ROOT / "data/videos/T2.MP4": None,
-    ROOT / "data/videos/T3.MP4": None,
+    "data/videos/T2.MP4": "data/annotations/T2.csv",
+    "data/videos/T3.MP4": "data/annotations/T3.csv",
 }
 EXPERIMENT_OUTPUT = ROOT / "results"
 EXPERIMENT_WRITE_VIDEO = False
-EXPERIMENT_GRID = {
-    "detector": list(MODELS),
-    "tracker": ["botsort", "bytetrack"],
-    "gmc": list(GMC_METHODS),
-    "reid": ["none", "integrated"],
-    "counting": ["track_ids", "identities"],
-}
-EVALUATION = {"mot_iou": 0.50, "recovery_gap": 5}
+
+# One empty grid = run RUN exactly once per video (reproduces the final numbers).
+# For a new sweep list only what changes, e.g. [{"min_track_frames": [15, 30, 60]}].
+EXPERIMENT_GRID = [{}]
+EVALUATION = {"mot_iou": 0.50, "recovery_gap": 60}  # 2 s at 30 fps
 
 OPTIONS = {
     "detector": MODELS,
@@ -112,7 +115,7 @@ def resolve_config(overrides, write_video):
     if config["track_low_thresh"] >= config["track_high_thresh"]:
         raise ValueError("track_low_thresh must be < track_high_thresh")
 
-    minimums = {"imgsz": 32, "max_detections": 10, "track_buffer": 1, "identity_max_gap": 1}
+    minimums = {"imgsz": 32, "max_detections": 10, "track_buffer": 1, "identity_max_gap": 1, "min_track_frames": 1}
     for key, minimum in minimums.items():
         if key in inactive:
             continue

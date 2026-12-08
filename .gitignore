@@ -1,7 +1,6 @@
 .venv/
 .idea/
 __pycache__/
-models/*
 !models/.gitkeep
 data/videos/*
 !data/videos/.gitkeep
