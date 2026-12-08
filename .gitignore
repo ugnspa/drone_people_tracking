@@ -1,10 +1,9 @@
 .venv/
 .idea/
 __pycache__/
-!models/.gitkeep
 data/videos/*
+!models/.gitkeep
 !data/videos/.gitkeep
-data/annotations/*
 !data/annotations/.gitkeep
 !data/annotations/aerial-study.json
 results/*
