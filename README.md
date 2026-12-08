@@ -20,11 +20,11 @@ Termovizorinis MP4 → kadrų dekodavimas → žmonių aptikimas
 | Komponentas | Failas | Atsakomybė |
 |---|---|---|
 | Vaizdo įvestis | `pipeline.py` | Su PyAV dekoduoja termovizorinio MP4 kadrus ir nuskaito kadrų dažnį bei matmenis. |
-| Aptikimas | `components/detection.py` | Paleidžia pasirinktą iš trijų termovizorinių modelių. Žmonių rėmelius grąžina vienodu formatu su aptikimo balais. |
+| Aptikimas | `components/detection.py` | Paleidžia pasirinktą iš keturių termovizorinių modelių. Žmonių rėmelius grąžina vienodu formatu su aptikimo balais. |
 | Sekimas | `components/tracking.py` | ByteTrack arba BoT-SORT susieja aptikimus tarp kadrų ir priskiria anoniminius sekimo ID. Sekiklis atnaujinamas ir kadruose be aptikimų. |
 | Kameros judesio kompensavimas (GMC) | `components/tracking.py` | BoT-SORT parinktis, kuri padeda susieti takelius judant kamerai. Galima išjungti arba naudoti Sparse Optical Flow ar ECC. |
 | Pakartotinis susiejimas (Re-ID) | `components/tracking.py` | Pasirinktinai BoT-SORT į susiejimą įtraukia žmonių rėmelių išvaizdos požymius. |
-| Skaičiavimas | `components/counting.py` | Skaičiuoja patvirtintus sekimo ID arba, `identities` režimu, pagal išvaizdą susieja naujus ir pasibaigusius takelius bei skaičiuoja įvertintas unikalias tapatybes. |
+| Skaičiavimas | `components/counting.py` | Skaičiuoja patvirtintus sekimo ID arba, `identities` režimu, pagal išvaizdą susieja naujus ir pasibaigusius takelius bei skaičiuoja įvertintas unikalias tapatybes. Žmogus įskaičiuojamas tik po `min_track_frames` sekimo kadrų. |
 | Vizualizavimas ir MP4 | `components/video.py` | Piešia aptikimų rėmelius, priskirtus ID, kadro aptikimų skaičių ir bendrą pasirinktą skaičių. Su PyAV sugeneruoja MP4, jei nurodytas išvesties kelias. |
 | Vertinimas | `metrics.py` | Pagal anotacijas įvertina aptikimą, sekimą, ID atkūrimą ir skaičiavimo paklaidą. |
 
@@ -35,11 +35,11 @@ Termovizorinis MP4 → kadrų dekodavimas → žmonių aptikimas
 | Komponentas | Projekte realizuotos alternatyvos | Pasirinkimas |
 |---|---|---|
 | Vaizdo nuskaitymas | PyAV dekoduoja termovizorinį MP4. | Fiksuota realizacija. |
-| Žmonių aptikimas | RT-DETR-L Thermal UAV, YOLO12-L Thermal UAV ir YOLOv8-s UAV Thermal. | `detector`: `rtdetr_l`, `yolo12l`, `uav_yolov8s`. |
+| Žmonių aptikimas | RT-DETR-L Thermal UAV, YOLO12-L Thermal UAV, YOLOv8-s UAV Thermal ir papildomai apmokytas YOLO12-L su foniniais kadrais. | `detector`: `rtdetr_l`, `yolo12l`, `uav_yolov8s`, `yolo12l_bg`. |
 | Žmonių sekimas | Ultralytics BoT-SORT ir ByteTrack. | `tracker`: `botsort`, `bytetrack`. |
 | Kameros judesio kompensavimas (GMC) | Be GMC, Sparse Optical Flow arba ECC. | `gmc`: `none`, `sparse`, `ecc`. ByteTrack palaiko `none`. |
 | Pakartotinis susiejimas (Re-ID) | Be Re-ID arba BoT-SORT integruotas Re-ID su ONNX išvaizdos koduotuvu. | `reid`: `none`, `integrated`. ByteTrack palaiko `none`. |
-| Unikalių žmonių skaičiavimas | Patvirtintų sekimo ID skaičius arba vieno įrašo anoniminių tapatybių registras, susiejantis naujus takelius su pasibaigusiais. | `counting`: `track_ids`, `identities`. Registrui reikia `reid="integrated"`. |
+| Unikalių žmonių skaičiavimas | Patvirtintų sekimo ID skaičius arba vieno įrašo anoniminių tapatybių registras, susiejantis naujus takelius su pasibaigusiais. Trumpi takeliai atmetami pagal minimalų ilgį. | `counting`: `track_ids`, `identities`. Registrui reikia `reid="integrated"`. Minimalus ilgis – `min_track_frames`. |
 | Rezultatų vizualizavimas | OpenCV piešia aptikimų rėmelius, ID ir skaičius. | Fiksuota realizacija. |
 | Rezultatų eksportavimas | PyAV įrašo MP4, pagal numatytąją konfigūraciją naudodama H.264. Eksperimentų suvestinės rašomos į CSV. | MP4 kodavimą parenka `video_codec`. Eksperimentuose MP4 įjungia `EXPERIMENT_WRITE_VIDEO`. |
 
@@ -52,17 +52,37 @@ Tapatybių registras kuriamas iš naujo kiekvienam įrašui ir baigus bandymą l
 | `rtdetr_l` | Ultralytics RT-DETR-L, HIT-UAV išvestinis rinkinys. Leidėjas Hugging Face nurodo MIT. [Svoriai](https://huggingface.co/Kiuyha/rtdetrv2-human-detection-thermal-uav/resolve/2e6ebe9/best.pt), [mokymo konfigūracija](https://github.com/kiuyha/Aerial-Thermal-Detection-RT-DETRv2-and-YOLOv12/blob/main/RT-DETRv2/args.yaml) | `models/rtdetr_l_hituav.pt` |
 | `yolo12l` | Ultralytics YOLO12-L, HIT-UAV išvestinis rinkinys. Leidėjas Hugging Face nurodo MIT. [Svoriai](https://huggingface.co/Kiuyha/yolov12-human-detection-thermal-uav/resolve/77b71aa/best.pt), [mokymo konfigūracija](https://github.com/kiuyha/Aerial-Thermal-Detection-RT-DETRv2-and-YOLOv12/blob/main/YOLOv12/args.yaml) | `models/yolo12l_hituav.pt` |
 | `uav_yolov8s` | Ultralytics YOLOv8-s, apmokytas su autoriaus termovizoriniais drono vaizdais ir dalimi RGB kadrų. Autoriaus repozitorijoje nurodyta MIT licencija. [Modelio aprašas](https://github.com/morexulo/uav-thermal-person-detector#models), [svoriai](https://raw.githubusercontent.com/morexulo/uav-thermal-person-detector/main/models/best_uav_fast.pt) | `models/uav-yolo8s.pt` |
+| `yolo12l_bg` | `yolo12l` papildomai apmokytas 10 epochų su [Kiuyha HIT-UAV rinkiniu](https://huggingface.co/datasets/Kiuyha/hit-uav-thermal-human-detection) (tik klasė „person“) ir 184 kadrais be žmonių iš T1. Mokymo eiga aprašyta ataskaitoje. Remiasi Kiuyha (MIT) ir Ultralytics (AGPL-3.0) modeliais. | `models/yolo12l_bg.pt` (yra repozitorijoje) |
 | Re-ID koduotuvas | Ultralytics YOLO26n ReID, ONNX, naudojamas tik BoT-SORT asociacijoms ir, pasirinktinai, takelių susiejimui. [Svoriai](https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n-reid.onnx), [Ultralytics licencijos](https://www.ultralytics.com/license) | `models/yolo26n-reid.onnx` |
 
 Pirmojo kandidato autorius vartoja pavadinimą RT-DETRv2. Viešoje mokymo konfigūracijoje nurodytas `rtdetr-l.pt`, todėl eksperimente jis žymimas RT-DETR-L. Abiejų Kiuyha svorių kortelės turi leidėjo MIT žymą. Prieš perskirstydami svorius atskirai įvertinkite pradinių Ultralytics modelių licencijos sąlygas. [Kiuyha projekto aprašas](https://github.com/kiuyha/Aerial-Thermal-Detection-RT-DETRv2-and-YOLOv12), [Ultralytics licencijos](https://www.ultralytics.com/license)
 
-Numatytasis modelis vaizdui iš viršaus yra **RT-DETR-L**. YOLO12-L ir YOLOv8-s palikti kaip palyginimo alternatyvos. Išplėstoje kontrolinėje imtyje su šviečiančiais T1 stulpais RT-DETR-L su `imgsz=640` ir `confidence=0.55` sutapo su visais 15 žmonių rėmelių ir turėjo 6 klaidingus aptikimus. Su ankstesniu `imgsz=960` ir tuo pačiu slenksčiu sutapo su 11 rėmelių ir 10 aptikimų buvo klaidingi.
+Numatytasis modelis yra **`yolo12l_bg`**. Jis pasirinktas po viso įrašo eksperimentų su anotacijomis (T1, T2, T3). Ankstesnis RT-DETR-L pasirinkimas rėmėsi kontroliniu tyrimu su 15 žmonių rėmelių (`aerial_study.py`). Pilnuose įrašuose YOLO12-L sekė geriau (IDF1 0,28 prieš 0,15 T2 įraše), o papildomas mokymas su foniniais kadrais beveik dvigubai padidino mAP50 (T2 0,21 → 0,43, T3 0,31 → 0,50).
+
+### Galutinė konfigūracija
+
+| Parametras | Reikšmė |
+|---|---|
+| `detector`, `imgsz`, `confidence` | `yolo12l_bg`, 640, 0,25 |
+| `tracker`, `gmc`, `reid` | `botsort`, `sparse`, `integrated` |
+| `new_track_thresh`, `track_buffer` | 0,45, 30 |
+| `counting`, `identity_similarity`, `identity_max_gap` | `identities`, 0,90, 900 |
+| `min_track_frames` | 30 (1 s) |
+
+| Rezultatas | Originali konfigūracija (RT-DETR-L, 0,75) | Galutinė konfigūracija |
+|---|---|---|
+| IDF1 T2 / T3 | 0,197 / – | 0,456 / 0,429 |
+| mAP50 T2 / T3 | 0,214 / – | 0,432 / 0,505 |
+| Suskaičiuota T2 / T3 (tikra 40 / 132) | 157 / 1 | 49 / 61 |
+| Apdorojimo sparta (tas pats kompiuteris) | ~5 kadrai/s | ~10 kadrų/s |
+
+Originali konfigūracija su anotacijomis vertinta tik T2 įraše; T3 jai žinomas tik suskaičiuotų žmonių skaičius. Ataskaita su visais etapais ir apribojimais: [`docs/eksperimentu_ataskaita.docx`](docs/eksperimentu_ataskaita.docx), visi bandymai: [`docs/eksperimentu_rezultatai.xlsx`](docs/eksperimentu_rezultatai.xlsx).
 
 ## Paleidimas
 
 ### Vietinė naršyklės sąsaja
 
-Įdiekite priklausomybes į projekto `.venv` pagal `requirements.txt` ir įdėkite RT-DETR-L bei Re-ID svorius į `models/` pagal aukščiau pateiktą lentelę. Dukart spustelėkite `start.bat` projekto kataloge arba paleiskite jį „PowerShell“ terminale.
+Įdiekite priklausomybes pagal `requirements.txt` (į projekto `.venv` arba sistemos Python – `start.bat` naudoja `.venv`, o jos neradęs – `python` iš PATH). `models/yolo12l_bg.pt` yra repozitorijoje; Re-ID svorius įdėkite į `models/` pagal aukščiau pateiktą lentelę. Dukart spustelėkite `start.bat` projekto kataloge arba paleiskite jį „PowerShell“ terminale.
 
 ```powershell
 .\start.bat
@@ -70,7 +90,7 @@ Numatytasis modelis vaizdui iš viršaus yra **RT-DETR-L**. YOLO12-L ir YOLOv8-s
 
 Atidarykite [vietinę sąsają](http://127.0.0.1:8000). Pasirinkite vieną termovizorinį MP4 failą iki 300 MiB ir spauskite **Įkelti ir analizuoti**. Palikite skirtuką atidarytą iki pabaigos. Įkeliant rodomas perduotos failo dalies procentas, o analizuojant – apdorotų kadrų skaičius ir procentas, kai žinomas bendras kadrų skaičius. Baigus rodomas įvertintas žmonių skaičius ir anotuotas MP4, kurį galima peržiūrėti bei atsisiųsti. Kita sėkminga analizė pakeičia ankstesnį rezultatą. Sustabdžius serverį, laikini failai išvalomi.
 
-Sąsaja pagal nutylėjimą vykdo analizę CPU. Jei įdiegta veikianti CUDA palaikanti PyTorch versija, naudokite `.\start.bat --device cuda:0`. Komanda `.\start.bat --port 8001` pakeičia vietinį prievadą. Serverį sustabdysite terminale paspaudę `Ctrl+C`.
+Sąsaja pagal nutylėjimą vykdo analizę CPU. Jei įdiegta veikianti CUDA palaikanti PyTorch versija, naudokite `.\start.bat --device cuda:0` – CPU su YOLO12-L analizė gerokai lėtesnė. Re-ID įrenginį nustato `reid_device` faile `config.py`: `"cuda"` reikalauja `onnxruntime-gpu`, be jo nustatykite `"cpu"`. Komanda `.\start.bat --port 8001` pakeičia vietinį prievadą. Serverį sustabdysite terminale paspaudę `Ctrl+C`.
 
 #### Sąsajos etapai
 
@@ -90,16 +110,16 @@ Ekrano nuotraukose naudojamas sintetinis termovizorinis įrašas.
 
 ### Paleidimas iš „PyCharm“
 
-1. PyCharm pasirinkite 64 bitų Python 3.13 interpretatorių ir sukurkite projekto virtualią aplinką. Joje įdiekite priklausomybes su `python -m pip install -r requirements.txt`.
-2. Sudėkite failus į `models/`, įrašus į `data/videos/`. Dabartinis `INPUT` yra `data/videos/T1-from50.MP4`, prasidedantis ties originalaus `T1.MP4` 00:50. Eksperimentuose kartu naudojami originalūs `T2.MP4` ir `T3.MP4`. Jei turite originalaus T1 anotacijas, apkarpytam įrašui praleiskite pirmų 1 500 kadrų eilutes ir iš likusių kadrų numerių atimkite 1 500.
+1. PyCharm pasirinkite 64 bitų Python 3.13 ar naujesnį interpretatorių ir sukurkite projekto virtualią aplinką. Joje įdiekite priklausomybes su `python -m pip install -r requirements.txt`.
+2. Sudėkite failus į `models/`, įrašus į `data/videos/`. Dabartinis `INPUT` yra `data/videos/T3.MP4`. `T1-from50.MP4` prasideda ties originalaus `T1.MP4` 00:50. Galutiniuose eksperimentuose naudojami `T2.MP4` ir `T3.MP4`: T1 kadrai panaudoti `yolo12l_bg` mokymui, todėl T1 vertinimui nebenaudojamas. Jei turite originalaus T1 anotacijas, apkarpytam įrašui praleiskite pirmų 1 500 kadrų eilutes ir iš likusių kadrų numerių atimkite 1 500.
 3. Vienam bandymui pakeiskite `INPUT`, `OUTPUT` ir `RUN` faile `config.py`. Paleiskite `main.py` per **Run**.
-4. Eksperimentams `EXPERIMENT_VIDEOS` susiekite kiekvieną MP4 su anotacijų CSV arba `None`. Į `EXPERIMENT_GRID` įrašykite norimų parametrų sąrašus, pvz. `"confidence": [0.10, 0.20]`. Sąraše nepaminėtas parametras paveldimas iš `RUN`. Paleiskite `experiment.py` per **Run**.
+4. Eksperimentams `EXPERIMENT_VIDEOS` susiekite kiekvieną MP4 su anotacijų CSV arba `None`. `EXPERIMENT_GRID` gali būti vienas tinklelis (žodynas, išbandomi visi deriniai) arba tinklelių sąrašas (etapinis tyrimas, kiekvienas etapas keičia vieną dalyką). Pvz. `[{"confidence": [0.25, 0.35]}, {"min_track_frames": [15, 30, 60]}]`. Sąraše nepaminėtas parametras paveldimas iš `RUN`; `[{}]` paleidžia tik `RUN` po kartą kiekvienam įrašui. Paleiskite `experiment.py` per **Run**.
 
-Su NVIDIA GPU naudokite `device="cuda:0"` ir CUDA palaikančią PyTorch versiją. Šiame Windows projekte patikrinta CUDA 13.2 versija. Ją įdiegsite virtualioje aplinkoje su `python -m pip install "torch==2.15.0+cu132" "torchvision==0.29.2+cu132" --index-url https://download.pytorch.org/whl/cu132`. CPU aplinkoje nustatykite `device="cpu"`.
+Su NVIDIA GPU naudokite `device="cuda:0"` ir CUDA palaikančią PyTorch versiją. Re-ID GPU reikalauja `onnxruntime-gpu` vietoje `onnxruntime` (`pip uninstall onnxruntime` ir `pip install onnxruntime-gpu`), tada `reid_device="cuda"`; be jo nustatykite `reid_device="cpu"`. Šiame Windows projekte patikrinta CUDA 13.2 versija. Ją įdiegsite virtualioje aplinkoje su `python -m pip install "torch==2.15.0+cu132" "torchvision==0.29.2+cu132" --index-url https://download.pytorch.org/whl/cu132`. CPU aplinkoje nustatykite `device="cpu"`.
 
-Numatytajame tinklelyje vienam įrašui yra 30 bandymų. Su ByteTrack galimi tik `gmc="none"` ir `reid="none"`. Su BoT-SORT galima rinktis `none`, `sparse` arba `ecc`. Režimui `counting="identities"` reikia `reid="integrated"`. Tinklelis pašalina nesuderinamus derinius ir kartotinius derinius, kurie skiriasi vien neaktyviais parametrais. `nms_iou` taikomas YOLO detektoriams, o RT-DETR naudoja dekoderio užklausas. `imgsz` turi dalytis iš 32.
+Numatytasis tinklelis `[{}]` paleidžia galutinę konfigūraciją po kartą kiekvienam įrašui. Su ByteTrack galimi tik `gmc="none"` ir `reid="none"`. Su BoT-SORT galima rinktis `none`, `sparse` arba `ecc`. Režimui `counting="identities"` reikia `reid="integrated"`. Tinklelis pašalina nesuderinamus derinius ir kartotinius derinius, kurie skiriasi vien neaktyviais parametrais. `nms_iou` taikomas YOLO detektoriams, o RT-DETR naudoja dekoderio užklausas. `imgsz` turi dalytis iš 32.
 
-Kiekvienas baigtas bandymas pridedamas prie `results/experiments.csv`. Nauji paleidimai pažymimi atskira `batch` reikšme. Nustatymas `EXPERIMENT_WRITE_VIDEO = True` išsaugo bandymų MP4 atskirame partijos kataloge. Laikas ir FPS apima dekodavimą, inferenciją, sekimą, skaičiavimą ir, jei įjungta, anotavimą bei kodavimą. Modelio įkėlimas ir metrikų skaičiavimas į šį intervalą nepatenka.
+Kiekvienas baigtas bandymas pridedamas prie `results/experiments_annotations.csv` (stulpeliai atskirti `;`, kad lietuviškas Excel atidarytų lentelę). Nauji paleidimai pažymimi atskira `batch` reikšme. Jau atlikti bandymai (tas pats įrašas, anotacijos ir nustatymai) praleidžiami, todėl nutrauktas tyrimas (`Ctrl+C`) tęsiamas nuo ten, kur sustojo. Kol vyksta eksperimentai, CSV failo neatidarykite Excel. Nustatymas `EXPERIMENT_WRITE_VIDEO = True` išsaugo bandymų MP4 atskirame partijos kataloge. Laikas ir FPS apima dekodavimą, inferenciją, sekimą, skaičiavimą ir, jei įjungta, anotavimą bei kodavimą. Modelio įkėlimas ir metrikų skaičiavimas į šį intervalą nepatenka.
 
 ## Konfigūracijos parametrai
 
@@ -113,14 +133,17 @@ Kiekvienas baigtas bandymas pridedamas prie `results/experiments.csv`. Nauji pal
 | `inference_conf`, `confidence` | Pirmasis nustato, nuo kokio balo išsaugomi detektoriaus kandidatai mAP vertinimui. Antrasis nustato, kurie kandidatai perduodami sekikliui, piešiami vaizde ir naudojami Precision bei Recall. |
 | `nms_iou`, `max_detections` | YOLO sutampančių rėmelių slopinimo IoU slenkstis ir didžiausias detektoriaus grąžinamų aptikimų skaičius kadre. IoU yra dviejų rėmelių sankirtos ploto ir jų sąjungos ploto santykis. |
 | `track_high_thresh`, `track_low_thresh` | Pirmosios sekimo asociacijos apatinė riba ir antrosios asociacijos apatinė riba. Antrajai asociacijai naudojami aptikimai tarp šių ribų, kuriuos praleido ir `confidence` filtras. |
-| `new_track_thresh`, `match_thresh` | Minimalus balas naujam takeliui ir didžiausia pirmosios asociacijos kaina. Didesnė `match_thresh` reikšmė leidžia laisvesnį susiejimą. |
+| `new_track_thresh`, `match_thresh` | Minimalus balas naujam takeliui ir didžiausia pirmosios asociacijos kaina. Didesnė `match_thresh` reikšmė leidžia laisvesnį susiejimą. `new_track_thresh` veikia tik tada, kai jis didesnis už `confidence`. |
 | `track_buffer`, `fuse_score` | Kiek kadrų laikyti prarastą takelį ir ar į asociacijos kainą įtraukti aptikimo balą. |
 | `proximity_thresh`, `appearance_thresh` | BoT-SORT erdvinio sutapimo ir išvaizdos atitikimo slenksčiai. Išvaizda naudojama tik tada, kai pora atitinka abi sąlygas. |
 | `identity_similarity`, `identity_max_gap` | Minimalus kosinusinis išvaizdos požymių panašumas ir didžiausias tarpas kadrais siejant naują takelį su pasibaigusiu. Taikoma tik `identities` režimu. |
+| `min_track_frames` | Kiek kadrų tapatybė turi būti sekama, kad būtų įskaičiuota. Keičia tik skaičių, ne ID ir ne IDF1. 1 – skaičiuojami visi takeliai. |
 | `video_codec` | Išvesties MP4 koduotuvas. Numatytasis `libx264` koduoja H.264. |
 | `mot_iou`, `recovery_gap` | Minimalus anotacijos ir sekimo rėmelio IoU vertinant sekimą bei mažiausias kadrų be tos anotacijos skaičius, nuo kurio vertinamas ID atkūrimas. Abu parametrai nustatomi `EVALUATION`. |
 
 ## Anotacijos ir metrikos
+
+T1, T2 ir T3 anotacijos sudarytos CVAT programoje Track režimu (žymė `person`), eksportuotos MOT 1.1 formatu ir konvertuotos į toliau aprašytą CSV formatą. Anotavimo eiga aprašyta ataskaitoje.
 
 Anotuokite visus žmones visuose dekoduotuose kadruose. Kadrų numeracija prasideda nuo 1, o to paties žmogaus sveikasis teigiamas `person_id` išlieka per visą įrašą. `x,y` žymi kairį viršutinį kampą pikseliais, `width,height` žymi rėmelio dydį. Kadrai be žmonių eilučių neturi.
 
@@ -168,7 +191,7 @@ flowchart TD
     subgraph INPUTS["Įvestis ir aptikimas"]
         VIDEO("Termovizorinis MP4")
         DECODE("Vaizdo nuskaitymas<br/>PyAV")
-        DETECT("Žmonių aptikimas<br/>RT-DETR-L · YOLO12-L · YOLOv8-s UAV")
+        DETECT("Žmonių aptikimas<br/>YOLO12-L + foniniai kadrai · RT-DETR-L · YOLO12-L · YOLOv8-s UAV")
         VIDEO --> DECODE --> DETECT
     end
 
@@ -176,7 +199,7 @@ flowchart TD
         GMC("Kameros judesio kompensavimas<br/>Be GMC · Sparse Optical Flow · ECC")
         TRACK("Žmonių sekimas<br/>BoT-SORT · ByteTrack")
         REID("Pakartotinis susiejimas<br/>Be Re-ID · BoT-SORT Re-ID su ONNX")
-        COUNT("Žmonių skaičiavimas<br/>Sekimo ID · vieno įrašo tapatybių registras")
+        COUNT("Žmonių skaičiavimas<br/>Sekimo ID · tapatybių registras · min. takelio ilgis")
         GMC -. "BoT-SORT parinktis" .-> TRACK
         REID -. "BoT-SORT parinktis" .-> TRACK
         TRACK --> COUNT
@@ -205,4 +228,3 @@ flowchart TD
     class GMC,REID optional
     class RESULT,DRAW,EVAL,MP4,CSV output
 ```
-
