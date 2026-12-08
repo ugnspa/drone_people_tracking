@@ -76,7 +76,7 @@ Numatytasis modelis yra **`yolo12l_bg`**. Jis pasirinktas po viso įrašo eksper
 | Suskaičiuota T2 / T3 (tikra 40 / 132) | 157 / 1 | 49 / 61 |
 | Apdorojimo sparta (tas pats kompiuteris) | ~5 kadrai/s | ~10 kadrų/s |
 
-Originali konfigūracija su anotacijomis vertinta tik T2 įraše; T3 jai žinomas tik suskaičiuotų žmonių skaičius. Ataskaita su visais etapais ir apribojimais: [`docs/eksperimentu_ataskaita.docx`](docs/eksperimentu_ataskaita.docx), visi bandymai: [`docs/eksperimentu_rezultatai.xlsx`](docs/eksperimentu_rezultatai.xlsx).
+Originali konfigūracija su anotacijomis vertinta tik T2 įraše; T3 jai žinomas tik suskaičiuotų žmonių skaičius. Ataskaita su visais etapais ir apribojimais: [`eksperimentu_ataskaita.docx`](eksperimentu_ataskaita.docx), visi bandymai: [`eksperimentu_rezultatai.xlsx`](eksperimentu_rezultatai.xlsx).
 
 ## Paleidimas
 
