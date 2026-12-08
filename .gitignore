@@ -4,7 +4,12 @@ __pycache__/
 data/videos/*
 !models/.gitkeep
 !data/videos/.gitkeep
+!data/videos/demo1.mp4
 !data/annotations/.gitkeep
 !data/annotations/aerial-study.json
 results/*
 !results/.gitkeep
+!results/rand_1.mp4
+!results/rand_2.mp4
+!results/T2_result.mp4
+!results/T3_result.mp4

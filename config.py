@@ -32,10 +32,10 @@ RUN = {
     "track_low_thresh": 0.10,
     "new_track_thresh": 0.45,  # a NEW track starts only from a confident detection (fewer flicker tracks)
     "match_thresh": 0.80,
-    "track_buffer": 30,
+    "track_buffer": 150,  # 5 s at 30 fps
     "fuse_score": True,
     "reid_model": ROOT / "models/yolo26n-reid.onnx",
-    "reid_device": "cuda",  # needs onnxruntime-gpu; use "cpu" otherwise
+    "reid_device": "cpu",  # uses the ONNX Runtime build in requirements.txt
     "proximity_thresh": 0.50,
     "appearance_thresh": 0.80,
     "identity_similarity": 0.90,  # lower values merge different people (IDF1 drops)
